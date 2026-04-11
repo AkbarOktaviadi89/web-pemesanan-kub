@@ -325,13 +325,11 @@
             <div class="info-box">
                 <div class="info-title">Ditagihkan Kepada</div>
                 <div class="info-content">
-                    <strong>{{ $order->user->name }}</strong><br>
-                    {{ $order->user->email }}<br>
-                    @if($order->user->phone)
-                        Telp: {{ $order->user->phone }}<br>
-                    @endif
-                    @if($order->user->address)
-                        {{ $order->user->address }}
+                    <strong>{{ optional($order->user)->name ?? $order->customer_name ?? '-' }}</strong><br>
+                    {{ optional($order->user)->email ?? $order->customer_email ?? '-' }}<br>
+                    @php $phone = optional($order->user)->phone ?? $order->customer_phone; @endphp
+                    @if($phone)
+                        Telp: {{ $phone }}<br>
                     @endif
                 </div>
             </div>
@@ -386,13 +384,6 @@
                 <div class="info-box-styled info-box-warning">
                     <div class="title">📝 Catatan Pesanan</div>
                     <div class="content">{{ $order->notes }}</div>
-                </div>
-                @endif
-                
-                @if($order->tracking_number)
-                <div class="info-box-styled info-box-info">
-                    <div class="title">🚚 Nomor Resi Pengiriman</div>
-                    <div class="content">{{ $order->tracking_number }}</div>
                 </div>
                 @endif
                 

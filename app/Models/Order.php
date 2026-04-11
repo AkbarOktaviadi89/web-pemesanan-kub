@@ -12,15 +12,21 @@ class Order extends Model
 
     protected $fillable = [
         'user_id',
+        'customer_name',
+        'customer_phone',
+        'customer_email',
         'order_number',
         'subtotal',
         'shipping_cost',
         'discount',
         'total',
         'status',
+        'channel',
         'payment_method',
         'xendit_invoice_id',
         'xendit_invoice_url',
+        'payment_proof_path',
+        'payment_proof_uploaded_at',
         'paid_at',
         'tracking_number',
         'shipped_at',
@@ -34,6 +40,7 @@ class Order extends Model
         'discount' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_at' => 'datetime',
+        'payment_proof_uploaded_at' => 'datetime',
         'shipped_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
@@ -143,7 +150,7 @@ class Order extends Model
         $this->update(['status' => self::STATUS_PROCESSING]);
     }
 
-    public function markAsShipped($trackingNumber)
+    public function markAsShipped($trackingNumber = null)
     {
         $this->update([
             'status' => self::STATUS_SHIPPED,

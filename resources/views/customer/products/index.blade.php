@@ -89,7 +89,9 @@
                                 </div>
                                 @if($product->stock > 0)
                                 @auth
-                                <form action="{{ route('cart.add', $product) }}" method="POST">@csrf<input type="hidden" name="unit" value="gram"><input type="hidden" name="amount" value="{{ $product->weight }}"><button type="submit" class="w-10 h-10 bg-primary-100 hover:bg-primary-600 text-primary-600 hover:text-white rounded-full flex items-center justify-center transition-colors" title="Tambah ke Keranjang"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg></button></form>
+                                <button type="button" onclick='window.dispatchEvent(new CustomEvent("quick-add-open", { detail: { action: @json(route('cart.add', $product)), name: @json($product->name), defaultWeight: {{ (int) $product->weight }} } }))' class="w-10 h-10 bg-primary-100 hover:bg-primary-600 text-primary-600 hover:text-white rounded-full flex items-center justify-center transition-colors" title="Tambah ke Keranjang">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                                </button>
                                 @else
                                 <a href="{{ route('login') }}" class="w-10 h-10 bg-primary-100 hover:bg-primary-600 text-primary-600 hover:text-white rounded-full flex items-center justify-center transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg></a>
                                 @endauth

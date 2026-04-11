@@ -48,7 +48,12 @@
             </svg>
             Print Invoice
         </button>
-        <a href="{{ route('customer.orders.show', $order) }}" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 transition-colors shadow-lg">
+        @php
+            $backUrl = auth()->user()->isAdmin()
+                ? route('admin.orders.show', $order)
+                : route('customer.orders.show', $order);
+        @endphp
+        <a href="{{ $backUrl }}" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 transition-colors shadow-lg">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
@@ -87,13 +92,11 @@
             <div>
                 <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Ditagihkan Kepada</h3>
                 <div class="text-sm">
-                    <p class="font-semibold text-gray-900">{{ $order->user->name }}</p>
-                    <p class="text-gray-600">{{ $order->user->email }}</p>
-                    @if($order->user->phone)
-                    <p class="text-gray-600">Telp: {{ $order->user->phone }}</p>
-                    @endif
-                    @if($order->user->address)
-                    <p class="text-gray-600 mt-1">{{ $order->user->address }}</p>
+                    <p class="font-semibold text-gray-900">{{ optional($order->user)->name ?? $order->customer_name ?? '-' }}</p>
+                    <p class="text-gray-600">{{ optional($order->user)->email ?? $order->customer_email ?? '-' }}</p>
+                    @php $phone = optional($order->user)->phone ?? $order->customer_phone; @endphp
+                    @if($phone)
+                        <p class="text-gray-600">Telp: {{ $phone }}</p>
                     @endif
                 </div>
             </div>
@@ -148,13 +151,6 @@
                 <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <h4 class="text-xs font-semibold text-yellow-800 mb-1">📝 Catatan Pesanan</h4>
                     <p class="text-xs text-yellow-700">{{ $order->notes }}</p>
-                </div>
-                @endif
-
-                @if($order->tracking_number)
-                <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <h4 class="text-xs font-semibold text-blue-800 mb-1">🚚 Nomor Resi</h4>
-                    <p class="font-mono text-sm font-bold text-blue-700">{{ $order->tracking_number }}</p>
                 </div>
                 @endif
 

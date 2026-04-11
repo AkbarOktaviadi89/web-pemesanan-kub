@@ -18,14 +18,20 @@
             }
         }
     </script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700&display=swap" rel="stylesheet" />
     <style>body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
 </head>
 <body class="bg-gray-100">
-    <div class="min-h-screen flex">
+    <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
         <!-- Sidebar -->
-        <aside class="w-64 bg-primary-600 text-white flex-shrink-0 fixed h-full">
+        <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 lg:hidden">
+            <div class="absolute inset-0 bg-black/50" @click="sidebarOpen = false"></div>
+        </div>
+
+        <aside class="w-64 bg-primary-600 text-white flex-shrink-0 fixed inset-y-0 left-0 z-50 overflow-y-auto transform transition-transform duration-200 lg:translate-x-0"
+               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
             <div class="p-6">
                 <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
                     <span class="text-3xl">🐟</span>
@@ -68,13 +74,21 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 ml-64">
+        <div class="flex-1 lg:ml-64">
             <!-- Top Bar -->
             <header class="bg-white shadow-sm sticky top-0 z-10">
-                <div class="flex items-center justify-between px-8 py-4">
-                    <h2 class="text-lg font-semibold text-gray-800">@yield('header', 'Dashboard')</h2>
+                <div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button" class="lg:hidden w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center"
+                                @click="sidebarOpen = true" aria-label="Buka menu">
+                            <svg class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                            </svg>
+                        </button>
+                        <h2 class="text-lg font-semibold text-gray-800 truncate">@yield('header', 'Dashboard')</h2>
+                    </div>
                     <div class="flex items-center space-x-4">
-                        <span class="text-sm text-gray-600">{{ Auth::user()->name }}</span>
+                        <span class="text-sm text-gray-600 hidden sm:block">{{ Auth::user()->name }}</span>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
                             <button type="submit" class="text-sm text-red-600 hover:text-red-700 font-medium">Logout</button>
@@ -84,7 +98,7 @@
             </header>
 
             <!-- Page Content -->
-            <main class="p-8">
+            <main class="p-4 sm:p-6 lg:p-8">
                 @if(session('success'))
                 <div class="mb-6 bg-green-100 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{{ session('success') }}</div>
                 @endif

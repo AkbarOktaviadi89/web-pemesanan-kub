@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex items-center justify-between"><div><h1 class="text-2xl font-bold text-gray-900">Dashboard</h1><p class="text-gray-600">Selamat datang kembali!</p></div><span class="text-sm text-gray-500">{{ now()->format('l, d F Y') }}</span></div>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div><h1 class="text-2xl font-bold text-gray-900">Dashboard</h1><p class="text-gray-600">Selamat datang kembali!</p></div><span class="text-sm text-gray-500">{{ now()->format('l, d F Y') }}</span></div>
 
     <!-- Stats -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -24,7 +24,7 @@
 
     <!-- Recent Orders -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between"><h2 class="text-lg font-semibold text-gray-900">Pesanan Terbaru</h2><a href="{{ route('admin.orders.index') }}" class="text-primary-600 hover:text-primary-700 text-sm font-medium">Lihat Semua →</a></div>
+        <div class="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3"><h2 class="text-lg font-semibold text-gray-900">Pesanan Terbaru</h2><a href="{{ route('admin.orders.index') }}" class="text-primary-600 hover:text-primary-700 text-sm font-medium whitespace-nowrap">Lihat Semua →</a></div>
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">No. Pesanan</th><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Pelanggan</th><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Total</th><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Tanggal</th><th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Aksi</th></tr></thead>

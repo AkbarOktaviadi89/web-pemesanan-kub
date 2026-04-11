@@ -35,12 +35,6 @@
                 </div>
             </div>
 
-            @if($order->tracking_number)
-            <div class="p-6 border-b border-gray-100 bg-blue-50">
-                <p class="text-sm text-blue-600 font-medium">Nomor Resi: <span class="font-mono font-bold">{{ $order->tracking_number }}</span></p>
-            </div>
-            @endif
-
             <!-- Items -->
             <div class="p-6 border-b border-gray-100">
                 <h3 class="font-semibold text-gray-900 mb-4">Produk</h3>
@@ -189,10 +183,35 @@
         </div>
         @endif
 
-        @if($order->status === 'pending' && $order->xendit_invoice_url)
-        <div class="flex space-x-4">
-            <a href="{{ $order->xendit_invoice_url }}" target="_blank" class="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl text-center transition-colors">Bayar Sekarang</a>
-            <form action="{{ route('customer.orders.cancel', $order) }}" method="POST" onsubmit="return confirm('Batalkan pesanan ini?')">@csrf<button type="submit" class="px-6 py-3 border border-red-300 text-red-600 font-semibold rounded-xl hover:bg-red-50 transition-colors">Batalkan Pesanan</button></form>
+        @if($order->status === 'pending' && $order->payment_method === 'transfer' && $order->channel === 'online')
+        <div class="bg-white rounded-2xl shadow-sm p-6">
+            <h3 class="font-semibold text-gray-900 mb-2">Pembayaran Transfer</h3>
+            <p class="text-sm text-gray-600">Upload bukti transfer untuk verifikasi admin.</p>
+
+            @if($order->payment_proof_path)
+                <div class="mt-4">
+                    <div class="text-sm font-semibold text-gray-900 mb-2">Bukti Transfer</div>
+                    <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50">
+                        <img src="{{ asset('storage/' . $order->payment_proof_path) }}" alt="Bukti transfer" class="w-full max-h-[420px] object-contain bg-white">
+                    </div>
+                    <div class="text-xs text-gray-500 mt-2">Diunggah: {{ optional($order->payment_proof_uploaded_at)->format('d M Y, H:i') }}</div>
+                </div>
+            @endif
+
+            <form action="{{ route('customer.orders.payment-proof', $order) }}" method="POST" enctype="multipart/form-data" class="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+                @csrf
+                <div class="flex-1 w-full">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{{ $order->payment_proof_path ? 'Ganti Bukti Transfer (JPG/PNG/WebP)' : 'Upload Bukti Transfer (JPG/PNG/WebP)' }}</label>
+                    <input type="file" name="payment_proof" accept="image/*" class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white" {{ $order->payment_proof_path ? '' : 'required' }}>
+                    @error('payment_proof')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
+                </div>
+                <button type="submit" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors">{{ $order->payment_proof_path ? 'Ganti Bukti' : 'Kirim Bukti' }}</button>
+            </form>
+
+            <form action="{{ route('customer.orders.cancel', $order) }}" method="POST" onsubmit="return confirm('Batalkan pesanan ini?')" class="mt-4">
+                @csrf
+                <button type="submit" class="w-full border border-red-300 text-red-600 font-semibold py-3 px-6 rounded-xl hover:bg-red-50 transition-colors">Batalkan Pesanan</button>
+            </form>
         </div>
         @endif
     </div>

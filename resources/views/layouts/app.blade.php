@@ -72,6 +72,98 @@
         </div>
     </div>
 
+    <div x-data="{
+        open: false,
+        action: '',
+        productName: '',
+        unit: 'gram',
+        amount: 100,
+        presetGrams: [],
+        openFor(payload) {
+            this.action = payload.action || '';
+            this.productName = payload.name || 'Produk';
+            const defaultWeight = Number(payload.defaultWeight || 100);
+            const base = [100, 250, 300, 500, defaultWeight].filter((v) => Number.isFinite(v) && v > 0);
+            const unique = Array.from(new Set(base)).sort((a, b) => a - b);
+            this.presetGrams = unique;
+            this.unit = 'gram';
+            this.amount = defaultWeight;
+            this.open = true;
+        },
+        close() {
+            this.open = false;
+        },
+        setGram(g) {
+            this.unit = 'gram';
+            this.amount = Number(g);
+        },
+        setKg(k) {
+            this.unit = 'kg';
+            this.amount = Number(k);
+        },
+        init() {
+            window.addEventListener('quick-add-open', (e) => this.openFor(e.detail || {}));
+            window.addEventListener('cart-added', () => {
+                if (this.open) this.close();
+            });
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.open) this.close();
+            });
+        }
+    }" x-init="init()" x-cloak class="fixed inset-0 z-[9998]" x-show="open">
+        <div class="absolute inset-0 bg-black/50" @click="close()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+                    <div class="min-w-0">
+                        <div class="text-sm text-gray-500">Pilih ukuran</div>
+                        <div class="text-lg font-bold text-gray-900 truncate" x-text="productName"></div>
+                    </div>
+                    <button type="button" class="w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center" @click="close()">
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form method="POST" :action="action" class="p-5 space-y-4">
+                    <input type="hidden" name="_token" value="{{ csrf_token() }}">
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <template x-for="g in presetGrams" :key="g">
+                            <button type="button" @click="setGram(g)" class="px-3 py-1.5 rounded-full border text-sm font-semibold transition-colors"
+                                    :class="unit === 'gram' && Number(amount) === Number(g) ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                                <span x-text="`${g}g`"></span>
+                            </button>
+                        </template>
+                        <button type="button" @click="setKg(1)" class="px-3 py-1.5 rounded-full border text-sm font-semibold transition-colors"
+                                :class="unit === 'kg' && Number(amount) === 1 ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                            1kg
+                        </button>
+                    </div>
+
+                    <div class="grid sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Satuan</label>
+                            <select name="unit" x-model="unit" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                <option value="gram">gram</option>
+                                <option value="kg">kg</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Jumlah</label>
+                            <input type="number" name="amount" x-model="amount" :step="unit === 'kg' ? 0.1 : 1" :min="unit === 'kg' ? 0.1 : 1" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                            <div class="text-xs text-gray-500 mt-1">Klik opsi cepat atau isi manual</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3.5 px-6 rounded-xl transition-colors flex items-center justify-center">
+                        Tambah ke Keranjang
+                        <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
     (function () {
         function dispatchToast(type, message) {
@@ -117,6 +209,7 @@
                     if (typeof data.cart_count === 'number') {
                         dispatchCartCount(data.cart_count);
                     }
+                    window.dispatchEvent(new CustomEvent('cart-added', { detail: { action: action } }));
                 } else {
                     dispatchToast('error', data.message || 'Gagal menambahkan ke keranjang');
                 }

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class CheckoutController extends Controller
 {
@@ -58,7 +59,6 @@ class CheckoutController extends Controller
         $totalWeight = $cartItems->sum(fn ($item) => $item->quantity);
         $shippingCost = $this->calculateShipping($totalWeight);
         $user = Auth::user();
-        $paymentMethods = $this->xenditService->getAvailablePaymentMethods();
         $savedAddresses = $this->getUserAddresses($user->address);
 
         return view('customer.checkout.index', compact(
@@ -68,7 +68,6 @@ class CheckoutController extends Controller
             'totalWeight',
             'shippingCost',
             'user',
-            'paymentMethods',
             'savedAddresses'
         ));
     }
@@ -85,6 +84,7 @@ class CheckoutController extends Controller
             'province' => 'nullable|string|max:100',
             'postal_code' => 'nullable|string|max:10',
             'notes' => 'nullable|string|max:500',
+            'payment_proof' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'items' => 'required|array|min:1',
             'items.*' => 'integer',
         ]);
@@ -129,6 +129,8 @@ class CheckoutController extends Controller
                 'discount' => $discount,
                 'total' => $total,
                 'status' => Order::STATUS_PENDING,
+                'channel' => 'online',
+                'payment_method' => 'transfer',
                 'notes' => $request->input('notes'),
             ]);
 
@@ -157,21 +159,26 @@ class CheckoutController extends Controller
                 'postal_code' => $addressPayload['postal_code'],
             ]);
 
-            $invoiceResult = $this->xenditService->createInvoice($order->load('items', 'user'));
-
-            if (! $invoiceResult['success']) {
-                throw new \Exception($invoiceResult['message']);
-            }
+            $path = $request->file('payment_proof')->store('payment-proofs', 'public');
+            $order->update([
+                'payment_proof_path' => $path,
+                'payment_proof_uploaded_at' => now(),
+            ]);
 
             $cart->items()->whereIn('id', $selectedItemIds->all())->delete();
 
             DB::commit();
 
-            return redirect($invoiceResult['invoice_url']);
+            return redirect()->route('customer.orders.show', $order)
+                ->with('success', 'Pesanan berhasil dibuat. Menunggu verifikasi admin.');
 
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Checkout Error', ['user_id' => Auth::id(), 'error' => $e->getMessage()]);
+
+            if (isset($path) && $path) {
+                Storage::disk('public')->delete($path);
+            }
 
             return back()->withInput()->with('error', 'Terjadi kesalahan. Silakan coba lagi.');
         }

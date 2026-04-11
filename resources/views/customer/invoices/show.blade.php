@@ -7,7 +7,12 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Back Button & Actions -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <a href="{{ route('customer.orders.show', $order) }}" class="inline-flex items-center text-gray-600 hover:text-primary-600">
+            @php
+                $backUrl = auth()->user()->isAdmin()
+                    ? route('admin.orders.show', $order)
+                    : route('customer.orders.show', $order);
+            @endphp
+            <a href="{{ $backUrl }}" class="inline-flex items-center text-gray-600 hover:text-primary-600">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
@@ -79,10 +84,11 @@
                     <div>
                         <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Ditagihkan Kepada</h3>
                         <div class="text-sm text-gray-700">
-                            <p class="font-semibold text-gray-900">{{ $order->user->name }}</p>
-                            <p>{{ $order->user->email }}</p>
-                            @if($order->user->phone)
-                                <p>Telp: {{ $order->user->phone }}</p>
+                            <p class="font-semibold text-gray-900">{{ optional($order->user)->name ?? $order->customer_name ?? '-' }}</p>
+                            <p>{{ optional($order->user)->email ?? $order->customer_email ?? '-' }}</p>
+                            @php $phone = optional($order->user)->phone ?? $order->customer_phone; @endphp
+                            @if($phone)
+                                <p>Telp: {{ $phone }}</p>
                             @endif
                         </div>
                     </div>
@@ -146,12 +152,6 @@
                         </div>
                         @endif
 
-                        @if($order->tracking_number)
-                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                            <h4 class="text-sm font-semibold text-blue-800 mb-1">🚚 Nomor Resi Pengiriman</h4>
-                            <p class="font-mono text-lg font-bold text-blue-700">{{ $order->tracking_number }}</p>
-                        </div>
-                        @endif
                     </div>
 
                     <div>

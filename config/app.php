@@ -12,6 +12,10 @@ return [
     'faker_locale' => 'id_ID',
     'key' => env('APP_KEY'),
     'cipher' => 'AES-256-CBC',
+    'transfer_seller_name' => env('TRANSFER_SELLER_NAME', 'Kelompok Usaha Bersama Bahari'),
+    'transfer_bank_name' => env('TRANSFER_BANK_NAME', 'BCA'),
+    'transfer_account_number' => env('TRANSFER_ACCOUNT_NUMBER', '1234567890'),
+    'transfer_account_name' => env('TRANSFER_ACCOUNT_NAME', 'Kelompok Usaha Bersama Bahari'),
     'maintenance' => [
         'driver' => 'file',
     ],

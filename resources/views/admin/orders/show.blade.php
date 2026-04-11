@@ -16,11 +16,11 @@
                     </div>
                     <div class="text-sm text-gray-600 space-y-1">
                         <p>Tanggal: {{ $order->created_at->format('d M Y, H:i') }}</p>
+                        <p>Channel: {{ ($order->channel ?? 'online') === 'offline' ? 'Offline' : 'Online' }}</p>
                         @if ($order->paid_at)
                             <p>Dibayar: {{ $order->paid_at->format('d M Y, H:i') }} via {{ $order->payment_method ?? '-' }}</p>
-                        @endif
-                        @if ($order->tracking_number)
-                            <p>No. Resi: <span class="font-mono font-semibold">{{ $order->tracking_number }}</span></p>
+                        @else
+                            <p>Metode Bayar: {{ $order->payment_method ?? '-' }}</p>
                         @endif
                     </div>
                 </div>
@@ -31,10 +31,20 @@
                         @foreach ($order->items as $item)
                             <div class="py-3 flex items-center justify-between">
                                 <div class="flex items-center space-x-3">
-                                    <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center text-xl">🐟</div>
+                                    <div class="w-12 h-12 bg-primary-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0">
+                                        @if ($item->product && $item->product->image)
+                                            <img src="{{ $item->product->image_url }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover">
+                                        @else
+                                            <span class="text-xl">🐟</span>
+                                        @endif
+                                    </div>
                                     <div>
                                         <p class="font-medium text-gray-900">{{ $item->product_name }}</p>
-                                        <p class="text-sm text-gray-500">{{ $item->quantity }} x Rp {{ number_format($item->price, 0, ',', '.') }}</p>
+                                        @php
+                                            $qtyLabel = $item->quantity >= 1000 ? (rtrim(rtrim(number_format($item->quantity / 1000, 2, ',', '.'), '0'), ',') . ' kg') : (number_format($item->quantity, 0, ',', '.') . ' gram');
+                                            $pricePerKg = (float) $item->price * 1000;
+                                        @endphp
+                                        <p class="text-sm text-gray-500">{{ $qtyLabel }} x Rp {{ number_format($pricePerKg, 0, ',', '.') }}/kg</p>
                                     </div>
                                 </div>
                                 <span class="font-semibold">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
@@ -103,10 +113,34 @@
             <div class="space-y-6">
                 <div class="bg-white rounded-2xl shadow-sm p-6">
                     <h2 class="font-semibold text-gray-900 mb-4">Pelanggan</h2>
-                    <p class="font-medium">{{ $order->user->name ?? '-' }}</p>
-                    <p class="text-sm text-gray-600">{{ $order->user->email ?? '-' }}</p>
-                    <p class="text-sm text-gray-600">{{ $order->user->phone ?? '-' }}</p>
+                    <p class="font-medium">{{ optional($order->user)->name ?? $order->customer_name ?? '-' }}</p>
+                    <p class="text-sm text-gray-600">{{ optional($order->user)->email ?? $order->customer_email ?? '-' }}</p>
+                    <p class="text-sm text-gray-600">{{ optional($order->user)->phone ?? $order->customer_phone ?? '-' }}</p>
                 </div>
+
+                @if ($order->payment_proof_path)
+                    <div class="bg-white rounded-2xl shadow-sm p-6">
+                        <h2 class="font-semibold text-gray-900 mb-4">Bukti Transfer</h2>
+                        <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50">
+                            <img src="{{ asset('storage/' . $order->payment_proof_path) }}" alt="Bukti transfer" class="w-full max-h-[420px] object-contain bg-white">
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">Diunggah: {{ optional($order->payment_proof_uploaded_at)->format('d M Y, H:i') }}</p>
+                        @if ($order->status === 'pending')
+                            <form action="{{ route('admin.orders.confirm-payment', $order) }}" method="POST" class="mt-4">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl">Konfirmasi Pembayaran</button>
+                            </form>
+                        @endif
+                    </div>
+                @elseif ($order->status === 'pending' && ($order->payment_method ?? '') === 'cash')
+                    <div class="bg-white rounded-2xl shadow-sm p-6">
+                        <h2 class="font-semibold text-gray-900 mb-4">Pembayaran</h2>
+                        <form action="{{ route('admin.orders.confirm-payment', $order) }}" method="POST">
+                            @csrf @method('PATCH')
+                            <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl">Tandai Lunas (Cash)</button>
+                        </form>
+                    </div>
+                @endif
                 
                 @if ($order->shippingAddress)
                     <div class="bg-white rounded-2xl shadow-sm p-6">
@@ -119,26 +153,23 @@
                 
                 <div class="bg-white rounded-2xl shadow-sm p-6">
                     <h2 class="font-semibold text-gray-900 mb-4">Update Status</h2>
-                    @if (in_array($order->status, ['paid', 'processing', 'shipped']))
+                    @if (in_array($order->status, ['pending', 'paid', 'processing', 'shipped']))
                         <form action="{{ route('admin.orders.update-status', $order) }}" method="POST" class="space-y-4">
                             @csrf @method('PATCH')
                             <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                                <option value="processing" {{ $order->status == 'paid' ? 'selected' : '' }}>Proses</option>
-                                <option value="shipped">Kirim</option>
-                                <option value="completed">Selesai</option>
-                                <option value="cancelled">Batalkan</option>
+                                @if($order->status === 'pending')
+                                    <option value="paid">Konfirmasi Bayar</option>
+                                    <option value="cancelled">Batalkan</option>
+                                @endif
+                                @if($order->status !== 'pending')
+                                    <option value="processing" {{ $order->status == 'paid' ? 'selected' : '' }}>Proses</option>
+                                    <option value="shipped">Kirim</option>
+                                    <option value="completed">Selesai</option>
+                                    <option value="cancelled">Batalkan</option>
+                                @endif
                             </select>
-                            <div id="tracking-field" class="hidden">
-                                <label class="block text-sm font-medium text-gray-700 mb-1">No. Resi</label>
-                                <input type="text" name="tracking_number" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Masukkan nomor resi">
-                            </div>
                             <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors">Update Status</button>
                         </form>
-                        <script>
-                            document.querySelector('select[name="status"]').addEventListener('change', function() {
-                                document.getElementById('tracking-field').classList.toggle('hidden', this.value !== 'shipped');
-                            });
-                        </script>
                     @else
                         <p class="text-sm text-gray-500">Status tidak dapat diubah</p>
                     @endif

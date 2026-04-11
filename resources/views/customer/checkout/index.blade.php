@@ -7,7 +7,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h1 class="text-3xl font-bold text-gray-900 mb-8">Checkout</h1>
 
-        <form action="{{ route('checkout.process') }}" method="POST">
+        <form action="{{ route('checkout.process') }}" method="POST" enctype="multipart/form-data">
             @csrf
             @foreach($cartItems as $item)
                 <input type="hidden" name="items[]" value="{{ $item->id }}">
@@ -126,12 +126,32 @@
                         <div class="mt-6 p-4 bg-blue-50 rounded-xl">
                             <div class="flex items-start space-x-3">
                                 <svg class="w-5 h-5 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                <div><p class="text-sm text-blue-800 font-medium">Pembayaran via Xendit</p><p class="text-xs text-blue-600 mt-1">Anda akan diarahkan ke halaman pembayaran Xendit setelah klik tombol di bawah.</p></div>
+                                <div>
+                                    <p class="text-sm text-blue-800 font-medium">Pembayaran Transfer</p>
+                                    <p class="text-xs text-blue-600 mt-1">Transfer ke rekening di bawah lalu upload bukti transfer saat checkout.</p>
+                                </div>
                             </div>
                         </div>
 
+                        <div class="mt-4 p-4 bg-white border border-gray-200 rounded-xl">
+                            <div class="text-sm font-semibold text-gray-900 mb-3">Informasi Rekening</div>
+                            <div class="space-y-2 text-sm text-gray-700">
+                                <div class="flex items-center justify-between gap-3"><span class="text-gray-600">Nama Penjual</span><span class="font-semibold text-right">{{ config('app.transfer_seller_name') }}</span></div>
+                                <div class="flex items-center justify-between gap-3"><span class="text-gray-600">Bank</span><span class="font-semibold text-right">{{ config('app.transfer_bank_name') }}</span></div>
+                                <div class="flex items-center justify-between gap-3"><span class="text-gray-600">No. Rekening</span><span class="font-mono font-semibold text-right">{{ config('app.transfer_account_number') }}</span></div>
+                                <div class="flex items-center justify-between gap-3"><span class="text-gray-600">Atas Nama</span><span class="font-semibold text-right">{{ config('app.transfer_account_name') }}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Upload Bukti Transfer (wajib)</label>
+                            <input type="file" name="payment_proof" accept="image/*" required class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white">
+                            @error('payment_proof')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
+                            <p class="text-xs text-gray-500 mt-1">Format: JPG/PNG/WebP, max 2MB</p>
+                        </div>
+
                         <button type="submit" class="mt-6 w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-4 px-6 rounded-xl transition-colors flex items-center justify-center">
-                            Bayar Sekarang
+                            Buat Pesanan
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                         </button>
                         <a href="{{ route('cart.index') }}" class="mt-3 w-full border border-gray-300 text-gray-700 font-medium py-3 px-6 rounded-xl hover:bg-gray-50 transition-colors flex items-center justify-center">Kembali ke Keranjang</a>
